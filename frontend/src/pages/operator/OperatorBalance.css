@@ -1,0 +1,29 @@
+.balance-page{display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap}
+.balance-panel{flex:1;min-width:300px}
+.balance-card{
+  padding:40px 36px;border-radius:var(--r-lg);margin-bottom:24px;
+  background:linear-gradient(135deg,var(--surface),var(--surface2));
+  border:1px solid var(--border);position:relative;overflow:hidden;
+  transition:all var(--t)
+}
+.balance-card:hover{box-shadow:var(--shadow-md)}
+.balance-card::before{
+  content:'';position:absolute;top:0;right:0;width:250px;height:250px;
+  background:radial-gradient(circle,rgba(124,58,237,.12) 0%,transparent 70%);
+  pointer-events:none
+}
+.balance-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--primary),var(--accent),transparent);
+  pointer-events:none
+}
+.balance-label{font-size:.78rem;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.balance-amount{font-size:2.2rem;font-weight:900;letter-spacing:-2px;color:var(--text);margin-bottom:10px;animation:countUp .6s ease}
+.balance-user{font-size:.75rem;color:var(--text3)}
+.balance-details{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px}
+.detail-row{display:flex;justify-content:space-between;padding:12px 0;font-size:.82rem}
+.detail-row+.detail-row{border-top:1px solid var(--border)}
+.detail-row span:first-child{color:var(--text3)}
+.detail-row .green{color:var(--success);font-weight:600}
+.detail-row .orange{color:var(--warning);font-weight:600}
+@keyframes countUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
