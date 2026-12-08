@@ -9,7 +9,7 @@ import './FraudAlertList.css';
 
 export default function FraudAlertList() {
   const navigate = useNavigate();
-  const { acknowledge, resolve, refresh } = useFraud();
+  const { acknowledge, resolve } = useFraud();
   const [alerts, setAlerts] = useState<FraudAlert[]>([]);
   const [filterSeverity, setFilterSeverity] = useState('');
   const [filterStatus, setFilterStatus] = useState('');

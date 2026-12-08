@@ -1,5 +1,6 @@
 package com.signbank.backend.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -14,6 +15,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -21,9 +23,16 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final List<String> allowedOriginPatterns;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(
+            JwtAuthFilter jwtAuthFilter,
+            @Value("${app.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}") String allowedOrigins) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.allowedOriginPatterns = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     @Bean
@@ -38,31 +47,15 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/gesture-events").permitAll()
 
-                // ── Admin — users, commands, gestures, pages, mappings ────────
-                .requestMatchers("/api/admin/**").permitAll()
-
-                // ── Logs ─────────────────────────────────────────────────────
-                .requestMatchers(HttpMethod.GET,  "/api/logs/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/logs").permitAll()
-
-                // ── Operator — finger tracking & limit ────────────────────────
-                .requestMatchers(HttpMethod.POST, "/api/operator/analyse-finger").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/operator/set-limit").permitAll()
-                .requestMatchers(HttpMethod.GET,  "/api/operator/set-limit").permitAll()
-
-                // ── Operator — card operations ────────────────────────────────
-                .requestMatchers(HttpMethod.GET,  "/api/operator/cards").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/operator/cards/toggle-block").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/operator/cards/replace").permitAll()
+                // ── Admin — read by authenticated users for gesture mappings; writes restricted to ADMIN
+                .requestMatchers(HttpMethod.GET, "/api/admin/**").authenticated()
+                .requestMatchers("/api/admin/**").hasAuthority("ADMIN")
 
                 // ── Fraud detection ───────────────────────────────────────────
-                .requestMatchers("/api/fraud/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/fraud/**").authenticated()
+                .requestMatchers("/api/fraud/**").hasAuthority("ADMIN")
 
-                // ── Transactions ──────────────────────────────────────────────
-                .requestMatchers(HttpMethod.POST, "/api/transactions").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/transactions").permitAll()
-
-                // ── Everything else requires auth ─────────────────────────────
+                // ── Everything else requires a valid JWT ──────────────────────
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -73,7 +66,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        config.setAllowedOriginPatterns(allowedOriginPatterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

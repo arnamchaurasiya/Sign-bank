@@ -1,6 +1,7 @@
 package com.signbank.backend.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,21 +41,27 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-
             String token = authHeader.substring(7);
-            Claims claims = jwtUtil.extractClaims(token);
+            try {
+                Claims claims = jwtUtil.extractClaims(token);
 
-            String userId = claims.getSubject();
-            String role = claims.get("role", String.class);
+                String userId = claims.getSubject();
+                String role = claims.get("role", String.class);
 
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(
-                            userId,
-                            null,
-                            List.of(new SimpleGrantedAuthority(role))
-                    );
+                if (userId != null && role != null) {
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    userId,
+                                    null,
+                                    List.of(new SimpleGrantedAuthority(role))
+                            );
 
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
+            } catch (JwtException | IllegalArgumentException ex) {
+                // Invalid or expired token — clear context so protected routes return 401/403 cleanly
+                SecurityContextHolder.clearContext();
+            }
         }
 
         filterChain.doFilter(request, response);

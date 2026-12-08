@@ -69,9 +69,7 @@ export default function GestureLogin() {
         navigate('/set-password');
         return;
       }
-      let roleName = 'operator';
-      try { const ur = await apiClient.get<any[]>('/api/admin/users'); const u = ur.data.find((x: any) => String(x.userId) === id); if (u) roleName = (u.roleName ?? 'operator').toLowerCase(); } catch {}
-      if (roleName.includes('admin')) { setError('Admin accounts must use the Admin Login page'); return; }
+      const roleName = 'operator';
       const chalResp = await apiClient.post<ChallengeData>('/api/auth/challenge', null, { params: { userId: id } });
       setFoundUser({ userId: id, roleId: 'R001', roleName });
       setChallenge(chalResp.data);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useRef, useCallback } from 'react';
 
 interface SOSConfig {
   /** EAR threshold below which eye is considered closed (default: 0.22) */

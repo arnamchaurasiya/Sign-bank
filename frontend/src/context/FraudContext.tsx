@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import type { FraudAlert } from '../types';
 import { fetchAlerts, acknowledgeAlert, resolveAlert } from '../api/fraudApi';
+import { useAuth } from './AuthContext';
 
 interface FraudContextType {
   alerts: FraudAlert[];
@@ -14,10 +15,16 @@ interface FraudContextType {
 const FraudContext = createContext<FraudContextType | null>(null);
 
 export const FraudProvider = ({ children }: { children: ReactNode }) => {
+  const { token } = useAuth();
   const [alerts, setAlerts] = useState<FraudAlert[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const refresh = useCallback(async () => {
+    if (!token) {
+      setAlerts([]);
+      setLoading(false);
+      return;
+    }
     try {
       const data = await fetchAlerts();
       setAlerts(data);
@@ -26,13 +33,19 @@ export const FraudProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
+    if (!token) {
+      setAlerts([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     refresh();
     const interval = setInterval(refresh, 8000);
     return () => clearInterval(interval);
-  }, [refresh]);
+  }, [token, refresh]);
 
   const acknowledge = async (id: string) => {
     await acknowledgeAlert(id);
